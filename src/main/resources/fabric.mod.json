@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "microshow",
+  "version": "${version}",
+  "name": "microshow",
+  "description": "准星所指，查看生物生命值、方块采集信息和挖掘进度。 A client-side target HUD for health, harvesting and mining progress.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.microshow.Microshow"]
+  },
+  "mixins": ["microshow.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.4.1",
+    "java": ">=25",
+    "fabric-api": ">=0.170.1"
+  }
+}

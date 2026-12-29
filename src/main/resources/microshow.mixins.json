@@ -1,0 +1,6 @@
+{
+  "required": true,
+  "package": "dev.microshow.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["MiningAccess", "BossBarAccess"]
+}

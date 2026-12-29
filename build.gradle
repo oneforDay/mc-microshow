@@ -1,0 +1,66 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base { archivesName = "microshow-fabric-${minecraft_version}" }
+
+repositories { mavenCentral() }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+
+processResources {
+    def release = project.version.toString()
+    inputs.property 'version', release
+    filesMatching('fabric.mod.json') { expand(version: release) }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+// No external test framework is required to run the deterministic checks.
+tasks.register('regressionTest', JavaExec) {
+    group = 'verification'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.microshow.Regression'
+    workingDir = layout.buildDirectory.dir('tmp/regressionTest').get().asFile
+    doFirst { workingDir.mkdirs() }
+}
+test { enabled = false }
+check { dependsOn regressionTest }
+
+// The disposable test world and test entry point are never included in the mod.
+tasks.register('gameTestJar', Jar) {
+    archiveClassifier = 'gametest'
+    destinationDirectory = layout.buildDirectory.dir('test-mods')
+    from sourceSets.test.output
+}
+
+tasks.register('clientGameTest', JavaExec) {
+    group = 'verification'
+    dependsOn jar, gameTestJar
+    classpath = files(tasks.gameTestJar.archiveFile, tasks.jar.archiveFile) + configurations.runtimeClasspath
+    if (project.hasProperty('testMods')) classpath += fileTree(project.property('testMods')) { include '*.jar' }
+    mainClass = 'net.fabricmc.loader.impl.launch.knot.KnotClient'
+    systemProperty 'fabric.development', 'true'
+    systemProperty 'fabric.client.gametest', 'true'
+    systemProperty 'fabric.client.gametest.modid', 'microshow_test'
+    jvmArgs '--enable-native-access=ALL-UNNAMED', '-Xmx2G'
+    args '--version', minecraft_version, '--username', 'MicroshowTest', '--accessToken', '0',
+            '--gameDir', '.', '--assetsDir', file('.dev/assets').absolutePath, '--disableMultiplayer'
+    def instance = project.hasProperty('testMods') ? 'compatGameTest' : 'clientGameTest'
+    workingDir = layout.buildDirectory.dir("tmp/${instance}").get().asFile
+    doFirst { workingDir.mkdirs() }
+}
