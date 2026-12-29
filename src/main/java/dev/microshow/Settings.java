@@ -8,6 +8,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import org.slf4j.LoggerFactory;
 
 final class Settings {
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
@@ -42,9 +43,17 @@ final class Settings {
         return other;
     }
 
-    // Load old installations without modifying their file. Saves always go to microshow.json.
+    // Only import once. A later edit to the old file must not override microshow.
     static Settings loadClient(Path path) throws IOException {
-        return load(Files.notExists(path) ? path.resolveSibling("guanwei.json") : path);
+        Path previous = path.resolveSibling("guanwei.json");
+        if (!Files.notExists(path) || !Files.isRegularFile(previous)) return load(path);
+        Settings imported = load(previous);
+        try {
+            imported.save(path);
+        } catch (IOException ex) {
+            LoggerFactory.getLogger("microshow").warn("Using imported settings in memory, cannot write {}", path, ex);
+        }
+        return imported;
     }
 
     static Settings load(Path path) throws IOException {

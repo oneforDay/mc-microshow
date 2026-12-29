@@ -7,12 +7,15 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityTypes;
@@ -38,6 +41,7 @@ public final class InGameTest implements FabricClientGameTest {
         ctx.getInput().resizeWindow(1280, 720);
         try (var game = ctx.worldBuilder().setUseConsistentSettings(true).create()) {
             game.getConnection().waitForChunksDownload();
+            if (Boolean.getBoolean("microshow.testMigration")) checkMigration(ctx);
             ctx.runOnClient(mc -> {
                 check(Microshow.apply(DEFAULTS), "writable test config");
                 mc.getLanguageManager().setSelected("zh_cn");
@@ -53,6 +57,43 @@ public final class InGameTest implements FabricClientGameTest {
             settings(ctx);
             System.out.println("PASS microshow client game tests");
         }
+    }
+
+    private static KeyMapping key(Minecraft mc, String name) {
+        return Arrays.stream(mc.options.keyMappings)
+                .filter(binding -> binding.getName().equals("key.microshow." + name)).findFirst().orElseThrow();
+    }
+
+    private static void checkMigration(ClientGameTestContext ctx) {
+        Settings first = config();
+        check(!first.enabled && !first.portraits && first.position == Settings.Position.LEFT
+                && first.range == Settings.Range.FAR, "migrated config on startup");
+        ctx.runOnClient(mc -> {
+            check(key(mc, "toggle").saveString().equals("key.keyboard.j"), "old toggle binding");
+            check(key(mc, "options").saveString().equals("key.keyboard.k"), "old settings binding");
+        });
+        ctx.getInput().pressKey(InputConstants.KEY_J);
+        ctx.waitTicks(5);
+        check(config().enabled, "imported toggle pressed");
+        ctx.getInput().pressKey(InputConstants.KEY_K);
+        ctx.waitForScreen(SettingsScreen.class);
+        shot(ctx, "migration");
+        ctx.clickScreenButton("gui.cancel");
+        ctx.waitFor(mc -> mc.gui.screen() == null, 40);
+        ctx.runOnClient(mc -> {
+            KeyMapping toggle = key(mc, "toggle"), options = key(mc, "options");
+            Microshow.importBinding(toggle, List.of("key_key.guanwei.toggle:key.keyboard.g",
+                    "key_key.microshow.toggle:key.keyboard.j"));
+            check(toggle.saveString().equals("key.keyboard.j"), "keep newer binding");
+            Microshow.importBinding(options, List.of("key_key.guanwei.options:key.mouse.middle"));
+            check(options.saveString().equals("key.mouse.middle"), "import mouse binding");
+            Microshow.importBinding(options, List.of("key_key.guanwei.options:key.keyboard.unknown"));
+            check(options.isUnbound(), "keep unbound key");
+            toggle.setKey(toggle.getDefaultKey());
+            options.setKey(options.getDefaultKey());
+            KeyMapping.resetMapping();
+        });
+        System.out.println("PASS migrated config, J/K key presses, mouse, unbound and existing key preference");
     }
 
     private static void prepare(ClientGameTestContext ctx, TestSingleplayerContext game) {

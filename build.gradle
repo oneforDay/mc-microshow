@@ -62,5 +62,18 @@ tasks.register('clientGameTest', JavaExec) {
             '--gameDir', '.', '--assetsDir', file('.dev/assets').absolutePath, '--disableMultiplayer'
     def instance = project.hasProperty('testMods') ? 'compatGameTest' : 'clientGameTest'
     workingDir = layout.buildDirectory.dir("tmp/${instance}").get().asFile
-    doFirst { workingDir.mkdirs() }
+    def migration = project.hasProperty('testMigration')
+    if (migration) systemProperty 'microshow.testMigration', 'true'
+    doFirst {
+        workingDir.mkdirs()
+        if (migration) {
+            // Seed only a new, isolated test directory, never an existing installation.
+            def fresh = java.nio.file.Files.createTempDirectory(temporaryDir.toPath(), 'upgrade-').toFile()
+            workingDir = fresh
+            new File(fresh, 'config').mkdirs()
+            new File(fresh, 'config/guanwei.json').text = '{"enabled":false,"position":"LEFT","range":"FAR","portraits":false}'
+            new File(fresh, 'options.txt').text = 'version:5141\nkey_key.guanwei.toggle:key.keyboard.j\nkey_key.guanwei.options:key.keyboard.k\n'
+        }
+    }
+    if (migration) doLast { new File(workingDir, 'config/guanwei.json').delete() }
 }

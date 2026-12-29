@@ -1,20 +1,21 @@
-# microshow 1.0.1
+# microshow 1.0.2
 
 适用于 Minecraft Java 版 26.4.1 的 Fabric 客户端模组。把准星对准生物就能看血量，对准方块可以查看工具建议和采集时间，开始挖掘后会显示进度条。
 
 ## 安装
 
 1. 给 Minecraft 26.4.1 安装 Fabric Loader 0.20.1 或更高兼容版本，使用 Java 25。
-2. 将 `microshow-fabric-26.4.1-1.0.1.jar` 和对应游戏版本的 Fabric API 放进该游戏实例的 `mods` 文件夹。测试使用 Fabric API `0.170.1+26.4.1`。如果已有符合要求的 Fabric API，保留一份即可。
+2. 将 `microshow-fabric-26.4.1-1.0.2.jar` 和对应游戏版本的 Fabric API 放进该游戏实例的 `mods` 文件夹。测试使用 Fabric API `0.170.1+26.4.1`。如果已有符合要求的 Fabric API，保留一份即可。
 3. 从启动器进入这个 Fabric 实例。默认已开启，在世界里瞄准目标即可看到提示框。
 
 只需安装在客户端。源码 ZIP、测试模组和截图无需放进 `mods`。如果同时使用其他准星信息模组，可以在 microshow 设置中改位置或单独关闭重复的提示。
 
 ## 从旧版迁移
 
-退出游戏后，将原来的 `guanwei-fabric-*.jar` 移出 `mods`，再放入 microshow。两者的模组 ID 不同，同时安装会出现两套提示。
+退出游戏，将 `guanwei-fabric-*.jar` 或较早的 microshow JAR 移出 `mods`，只保留一个新版 microshow。先保留原配置，进入同一个游戏实例即可导入。
 
-如果还没有 `config/microshow.json`，启动时会读取 `config/guanwei.json`。保存设置或按 Y 切换提示时，会写入新文件并保留旧文件。新文件存在时优先使用它。曾经自定义过快捷键的玩家需要在按键绑定中重新指定按键。
+- **显示设置**　如果还没有 `config/microshow.json`，首次启动会读取 `config/guanwei.json` 并写入新文件。已有的新配置始终优先。旧文件保持原样，迁移成功后可独立使用新文件。
+- **自定义按键**　如果游戏的 `options.txt` 仍保留旧绑定，microshow 会逐项沿用键盘、鼠标或取消绑定的设置。已保存的 microshow 按键优先。若游戏此前已经清掉旧绑定，可在控制选项中重新设置。
 
 ## 操作
 
@@ -58,7 +59,7 @@
 .\gradlew.bat build
 ```
 
-安装包位于 `build/libs/microshow-fabric-26.4.1-1.0.1.jar`。构建会执行布局、数值、配置和翻译检查。Linux 和 macOS 可使用 `sh ./gradlew build`。
+安装包位于 `build/libs/microshow-fabric-26.4.1-1.0.2.jar`。构建会执行布局、数值、配置和翻译检查。Linux 和 macOS 可使用 `sh ./gradlew build`。
 
 有图形环境时，可运行以下命令启动独立的 Fabric 客户端测试。测试世界、配置和截图位于 `build/tmp/clientGameTest`。如需在测试客户端显示原版中文方块名和中文字形，可将本机对应版本的语言和字体资源按游戏目录结构放入 `.dev/assets/minecraft/`。这些游戏资源不随源码分发。
 
@@ -66,7 +67,7 @@
 .\gradlew.bat clientGameTest
 ```
 
-若要组合测试，将其他待测模组放在 `.dev/compat`，运行 `.\gradlew.bat clientGameTest "-PtestMods=.dev/compat"`，结果在 `build/tmp/compatGameTest`。测试代码只用于独立测试实例。
+迁移测试运行 `.\gradlew.bat clientGameTest -PtestMigration`，在临时目录模拟旧配置和 J、K 自定义按键，并验证导入后的实际操作。组合测试可将其他待测模组放在 `.dev/compat`，运行 `.\gradlew.bat clientGameTest "-PtestMods=.dev/compat"`，结果在 `build/tmp/compatGameTest`。测试代码只用于独立测试实例。
 
 ## 相关项目
 

@@ -74,11 +74,20 @@ public final class Regression {
         Path current = folder.resolve("microshow.json");
         try {
             check(Settings.loadClient(current).enabled, "defaults for a fresh install");
+            check(Files.notExists(current), "no unnecessary config file on a fresh install");
+            Files.writeString(legacy, "{");
+            try {
+                Settings.loadClient(current);
+                throw new AssertionError("invalid previous preferences imported");
+            } catch (IOException expected) {
+                check(Files.notExists(current) && Files.readString(legacy).equals("{"), "preserve invalid file");
+            }
             String original = "{\"enabled\":false,\"range\":\"FAR\",\"blocks\":\"MINING\"}";
             Files.writeString(legacy, original);
             Settings imported = Settings.loadClient(current);
             check(!imported.enabled && imported.range == Settings.Range.FAR
                     && imported.blocks == Settings.Blocks.MINING, "import previous preferences");
+            check(Files.isRegularFile(current) && !Settings.load(current).enabled, "migrate without needing a save");
             imported.enabled = true;
             imported.save(current);
             Settings saved = Settings.loadClient(current);

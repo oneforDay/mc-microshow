@@ -2,7 +2,9 @@ package dev.microshow;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -35,9 +37,35 @@ public final class Microshow implements ClientModInitializer {
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("microshow", "main"));
         toggle = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.microshow.toggle", InputConstants.KEY_Y, category));
         options = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.microshow.options", InputConstants.KEY_U, category));
+        Path keyFile = FabricLoader.getInstance().getGameDir().resolve("options.txt");
+        try {
+            if (Files.isRegularFile(keyFile)) {
+                List<String> lines = Files.readAllLines(keyFile);
+                importBinding(toggle, lines);
+                importBinding(options, lines);
+            }
+        } catch (IOException ex) {
+            LOG.warn("Could not import previous key bindings", ex);
+        }
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR,
                 Identifier.fromNamespaceAndPath("microshow", "target"), this::draw);
+    }
+
+    // Vanilla loads and saves bindings by name. Never edit the player's options.txt ourselves.
+    static void importBinding(KeyMapping binding, List<String> lines) {
+        String name = "key_" + binding.getName() + ":";
+        if (lines.stream().anyMatch(line -> line.startsWith(name))) return;
+        String previous = name.replace("key.microshow.", "key.guanwei.");
+        for (String line : lines) {
+            if (!line.startsWith(previous)) continue;
+            try {
+                binding.setKey(InputConstants.getKey(line.substring(previous.length())));
+            } catch (IllegalArgumentException | IndexOutOfBoundsException ex) {
+                LOG.warn("Ignoring invalid previous binding for {}", binding.getName());
+            }
+            return;
+        }
     }
 
     private void tick(Minecraft mc) {
