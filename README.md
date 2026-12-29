@@ -1,5 +1,7 @@
 # microshow 1.0.2
 
+**[下载模组 JAR · Minecraft 26.4.1 Fabric](https://github.com/oneforDay/mc-microshow/releases/download/v1.0.2/microshow-fabric-26.4.1-1.0.2.jar)**　[版本说明与校验值](https://github.com/oneforDay/mc-microshow/releases/tag/v1.0.2)
+
 适用于 Minecraft Java 版 26.4.1 的 Fabric 客户端模组。把准星对准生物就能看血量，对准方块可以查看工具建议和采集时间，开始挖掘后会显示进度条。
 
 ## 安装
